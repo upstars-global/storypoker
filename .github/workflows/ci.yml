@@ -27,8 +27,6 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # The checks read the skill list from scripts/skills.sh, so editing that file needs no
-      # change here.
       - name: Install skills
         run: sh scripts/skills.sh
 
