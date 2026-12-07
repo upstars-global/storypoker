@@ -25,10 +25,14 @@ pnpm-скрипти `postinstall` (`[ -n "$CI" ]`) і `predev` (`|| true`) те�
   Закоментований рядок продовження обірвав би команду.
 - Вимикаючи skill, прибери його назву з `AGENTS.md` (Workflow sequences) і вкладених `AGENTS.md`:
   агент не має кликати skill, якого немає в `.claude/skills/`. Це звіряє `tests/unit/agentsSkills.spec.ts`.
-- Версія `skl-x` запінена (`skl-x@0.4.12`) у `clean.sh` і `.github/workflows/ci.yml` - оновлюй
-  обидва разом. `skills.sh` і `skills.local.sh` беруть останній `skl-x`: `sln` у local-скрипті
-  знімає опубліковану копію сам лише з 0.4.9.
+- Версія `skl-x` запінена (`skl-x@0.4.12`) лише в `clean.sh`. `skills.sh`, `skills.local.sh` і CI беруть
+  останній `skl-x`: пін у CI сховав би реліз `skl-x` чи реєстру, що ламає скрипти, а `sln` у
+  local-скрипті знімає опубліковану копію сам лише з 0.4.9.
   Свіжість skills пін не обмежує: їх тягне `skl-x add` з GitHub.
-- Gitignored `scripts/skills.local.sh`, якщо є, запускається після sentimony-джерел,
-  перед встановленням Supabase, Netlify та shadcn. Наступні `skl-x add` можуть
-  перезаписати локальні підміни цих скілів.
+- Gitignored `scripts/skills.local.sh`, якщо є, запускається після всіх опублікованих джерел
+  (Sentimony, shadcn, Supabase, Netlify), тож локальне посилання замінює опубліковану копію
+  будь-якого з них.
+- CI (job `lint`) ставить skills командою `sh scripts/skills.sh`, звіряє `.claude/skills` і
+  `.agents/skills` з увімкненими в ній skills через `scripts/check-skills.sh` (список читається
+  із `skills.sh`, тож правка списку не потребує змін у CI), знімає їх одним `skl-x rm` і
+  перевіряє, що нічого не лишилось. `skills.local.sh` на раннері немає.

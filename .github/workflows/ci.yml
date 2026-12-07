@@ -27,36 +27,21 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Install probe skills
-        run: |
-          npx -y --prefer-online skl-x@0.4.12 add sentimony/skills -s scope-triage doc-preview plan-crafting plan-execution plan-orchestration worktree-isolation parallel-agents tdd review-request cross-review review-resolution debugging web-debug webapp-debugger verification-gate branch-finish commit-all gh-switch frontend-crafting vitest typescript echarts prose-crafting dashfix negafix agent-instructions secret-hygiene skill-crafting -a codex claude-code -y -m sm
-          npx -y --prefer-online skl-x@0.4.12 add sentimony/agentic-workflow -s specify plan-craft implement verify cr-request cr-received finalize session-learnings -a codex claude-code -y -m sm
+      # The checks read the skill list from scripts/skills.sh, so editing that file needs no
+      # change here.
+      - name: Install skills
+        run: sh scripts/skills.sh
 
-      - name: Check probe skills
-        run: |
-          for skill in scope-triage doc-preview plan-crafting plan-execution plan-orchestration worktree-isolation parallel-agents tdd review-request cross-review review-resolution debugging web-debug webapp-debugger verification-gate branch-finish commit-all gh-switch frontend-crafting vitest typescript echarts prose-crafting dashfix negafix agent-instructions secret-hygiene skill-crafting specify plan-craft implement verify cr-request cr-received finalize session-learnings; do
-            for dir in .claude/skills .agents/skills; do
-              if [ ! -f "$dir/$skill/SKILL.md" ]; then
-                echo "$dir/$skill/SKILL.md is missing"
-                exit 1
-              fi
-            done
-          done
+      - name: Check skills
+        run: sh scripts/check-skills.sh
 
-      - name: Remove probe skills
-        run: npx -y --prefer-online skl-x@0.4.12 rm scope-triage doc-preview plan-crafting plan-execution plan-orchestration worktree-isolation parallel-agents tdd review-request cross-review review-resolution debugging web-debug webapp-debugger verification-gate branch-finish commit-all gh-switch frontend-crafting vitest typescript echarts prose-crafting dashfix negafix agent-instructions secret-hygiene skill-crafting specify plan-craft implement verify cr-request cr-received finalize session-learnings -y -m sm
-
-      # -L catches a dangling symlink that -e misses
-      - name: Check probe skills removal
+      - name: Remove skills
         run: |
-          for skill in scope-triage doc-preview plan-crafting plan-execution plan-orchestration worktree-isolation parallel-agents tdd review-request cross-review review-resolution debugging web-debug webapp-debugger verification-gate branch-finish commit-all gh-switch frontend-crafting vitest typescript echarts prose-crafting dashfix negafix agent-instructions secret-hygiene skill-crafting specify plan-craft implement verify cr-request cr-received finalize session-learnings; do
-            for dir in .claude/skills .agents/skills; do
-              if [ -e "$dir/$skill" ] || [ -L "$dir/$skill" ]; then
-                echo "$dir/$skill still exists"
-                exit 1
-              fi
-            done
-          done
+          # shellcheck disable=SC2046 # one argument per skill name
+          npx -y --prefer-online skl-x rm $(sh scripts/check-skills.sh --list) -y -m sm
+
+      - name: Check skills removal
+        run: sh scripts/check-skills.sh --removed
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm run lint

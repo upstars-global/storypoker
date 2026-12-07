@@ -1,24 +1,31 @@
 #!/usr/bin/env sh
 set -e
 
-npx -y --prefer-online skl-x -v
+# npx -y --prefer-online skl-x -v
 npx -y --prefer-online skl-x update
 # npx -y skills -v
 npx -y --prefer-online skl-x rm . -y -m sm
 
 # A "\ name" line disables that skill on purpose: skl-x gets " name" and skips it
 
+# SENTIMONY CROSS-AGENT https://github.com/sentimony/cross-agent
+npx -y --prefer-online skl-x add sentimony/cross-agent -s \
+  cross-agent \
+  -a codex claude-code -y -m sm
+
 # SENTIMONY AGENTIC WORKFLOW https://github.com/sentimony/agentic-workflow
 npx -y --prefer-online skl-x add sentimony/agentic-workflow -s \
+  resolve-issue \
   specify \
   plan-craft \
   implement \
   verify \
   cr-request \
-  cross-cr \
   cr-received \
+  resolve-pr \
+  resolve-ci \
+  resume-task \
   finalize \
-  session-learnings \
   -a codex claude-code -y -m sm
 
 # SENTIMONY SKILLS https://github.com/sentimony/skills
@@ -26,43 +33,40 @@ npx -y --prefer-online skl-x add sentimony/skills -s \
   \ scope-triage \
   \ doc-preview \
   \ plan-crafting \
-  \ plan-execution \
-  \ plan-orchestration \
+  \ inline-plan-dev \
+  \ subagents-implement \
   \ worktree-isolation \
   parallel-agents \
   \ tdd \
-  \ review-request \
+  \ request-review \
   \ cross-review \
-  \ review-resolution \
-  debugging \
-  web-debug \
-  webapp-debugger \
-  \ verification-gate \
+  \ received-review \
+  debug \
+  playwright-debug \
+  agent-browser-debug \
+  \ verify-gate \
   \ branch-finish \
-  frontend-crafting \
-  vitest \
+  frontend-craft \
   typescript \
+  vitest \
   echarts \
-  prose-crafting \
+  prose-craft \
   dashfix \
   negafix \
-  agent-instructions \
+  maintain-agents-md \
+  session-learnings \
   commit-all \
   gh-switch \
   secret-hygiene \
+  transfer-context \
   \ skill-crafting \
   -a codex claude-code -y -m sm
 
-# LOCAL SKILLS
-skills_local="$(dirname "$0")/skills.local.sh"
-if [ -f "$skills_local" ]; then
-  sh "$skills_local"
-fi
-
-# # VERCEL-LABS AGENT-BROWSER https://github.com/vercel-labs/agent-browser
-# npx -y --prefer-online skl-x add vercel-labs/agent-browser -s \
-#   agent-browser \
-#   -a codex claude-code -y -m sm
+# SHADCN UI https://github.com/shadcn/ui
+npx -y --prefer-online skl-x add shadcn/ui -s \
+  \ migrate-radix-to-base \
+  shadcn \
+  -a codex claude-code -y -m sm
 
 # SUPABASE AGENT-SKILLS https://github.com/supabase/agent-skills
 npx -y --prefer-online skl-x add supabase/agent-skills -s \
@@ -77,11 +81,16 @@ npx -y --prefer-online skl-x add supabase/agent-skills -s \
 #   netlify-deploy \
 #   -a codex claude-code -y -m sm
 
-# SHADCN UI https://github.com/shadcn/ui
-npx -y --prefer-online skl-x add shadcn/ui -s \
-  \ migrate-radix-to-base \
-  shadcn \
-  -a codex claude-code -y -m sm
+# # VERCEL-LABS AGENT-BROWSER https://github.com/vercel-labs/agent-browser
+# npx -y --prefer-online skl-x add vercel-labs/agent-browser -s \
+#   agent-browser \
+#   -a codex claude-code -y -m sm
+
+# LOCAL SKILLS
+skills_local="$(dirname "$0")/skills.local.sh"
+if [ -f "$skills_local" ]; then
+  sh "$skills_local"
+fi
 
 # npx -y --prefer-online skl-x -v
 npx -y --prefer-online skl-x ls -g -m sm
