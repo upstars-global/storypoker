@@ -8,6 +8,9 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Language:** Ukrainian (українська мова)
 - **Тільки англійська:** `README.md`, commit messages, назви й описи PR, коментарі в PR та issues, коментарі в коді,
   CI-артефакти. Українською лишається спілкування в чаті й внутрішня документація (`AGENTS.md`, `DESIGN.md`, `docs/`).
+- **Посилання:** у відповідях користувачу кожну згадку issue, PR чи MR давай Markdown-посиланням на нього
+  (`[#64](https://github.com/upstars-global/storypoker/pull/64)`, з іншого репо - `[<owner>/<repo>#66](...)`),
+  у списках і таблицях теж: термінал Claude Code робить посилання клікабельним, а голий номер - ні.
 - **Constraint:** `project_doc_max_bytes` обмежує проєктний ланцюг `AGENTS.md` від кореня до стартового cwd; домашній
   файл Codex до цього бюджету не входить. `.codex/config.toml` задає 64 KiB (стандарт Codex - 32 KiB): недовірений
   проєкт Codex не відкриває, тож цей config діє в кожній сесії. Ланцюжки перевіряй проти `project_doc_max_bytes` з
@@ -25,6 +28,8 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Діаграми - тільки ECharts.** Перед роботою з графіками активуй skill `echarts`; деталі - `app/components/AGENTS.md`.
 - **Гілки:** план із сабагентами - одна гілка в основній теці, без git worktree і проміжних squash у `main`, один PR
 - **Темп:** у довгому плані комміть і пуш після кожної завершеної задачі, у паузі між сабагентами
+- **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
+  гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
 
 ## Workflow sequences
 Назви - з `ls .claude/skills/`, вигаданих не викликати; `/code-review` і `/security-review` - слеш-команди, не skills.
@@ -32,9 +37,9 @@ CI check = `pnpm run test:ci` - app-перевірки, обов'язкові п
 Після змін виклику авторев'ю або CI запускай `actionlint .github/workflows/*.y*ml`; пін спільного workflow -
 `.github/AGENTS.md`. Для read-only аудитів дотримуйся обмежень викликаного скіла.
 - **New feature:** `specify` → `plan-craft` → `implement`; за потреби `typescript` · `echarts` ·
-  `web-debug`; тести - `vitest` і/або `web-debug`; фініш - `cr-request` →
+  `playwright-debug`; тести - `vitest` і/або `playwright-debug`; фініш - `cr-request` →
   `verify` → CI check
-- **Bug / regression:** `debugging` → `vitest` → `verify` → CI check
+- **Bug / regression:** `debug` → `vitest` → `verify` → CI check
 - **Supabase (DB / Auth / RLS / Storage):** `vitest` → `/security-review` → CI check
 - **Refactoring:** `specify` → `vitest` → CI check
 - **Received code review:** `cr-received` → (fixes) → `verify` → CI check
