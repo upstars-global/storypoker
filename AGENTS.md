@@ -8,6 +8,9 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Language:** Ukrainian (українська мова)
 - **Тільки англійська:** `README.md`, commit messages, назви й описи PR, коментарі в PR та issues, коментарі в коді,
   CI-артефакти. Українською лишається спілкування в чаті й внутрішня документація (`AGENTS.md`, `DESIGN.md`, `docs/`).
+- **Посилання:** у відповідях користувачу кожну згадку issue, PR чи MR давай Markdown-посиланням на нього
+  (`[#64](https://github.com/upstars-global/storypoker/pull/64)`, з іншого репо - `[<owner>/<repo>#66](...)`),
+  у списках і таблицях теж: термінал Claude Code робить посилання клікабельним, а голий номер - ні.
 - **Constraint:** `project_doc_max_bytes` обмежує проєктний ланцюг `AGENTS.md` від кореня до стартового cwd; домашній
   файл Codex до цього бюджету не входить. `.codex/config.toml` задає 64 KiB (стандарт Codex - 32 KiB): недовірений
   проєкт Codex не відкриває, тож цей config діє в кожній сесії. Ланцюжки перевіряй проти `project_doc_max_bytes` з
@@ -25,6 +28,8 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Діаграми - тільки ECharts.** Перед роботою з графіками активуй skill `echarts`; деталі - `app/components/AGENTS.md`.
 - **Гілки:** план із сабагентами - одна гілка в основній теці, без git worktree і проміжних squash у `main`, один PR
 - **Темп:** у довгому плані комміть і пуш після кожної завершеної задачі, у паузі між сабагентами
+- **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
+  гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
 
 ## Workflow sequences
 Назви - з `ls .claude/skills/`, вигаданих не викликати; `/code-review` і `/security-review` - слеш-команди, не skills.
