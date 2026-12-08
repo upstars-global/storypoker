@@ -40,10 +40,10 @@ npx -y --prefer-online skl-x add sentimony/skills -s \
   \ worktree-isolation \
   parallel-agents \
   \ tdd \
-  request-review \
-  received-review \
-  cross-review \
-  reverse-cross-review \
+  \ request-review \
+  \ received-review \
+  \ cross-review \
+  \ reverse-cross-review \
   debug \
   playwright-debug \
   agent-browser-debug \
