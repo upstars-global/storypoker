@@ -8,6 +8,9 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Language:** Ukrainian (українська мова)
 - **Тільки англійська:** `README.md`, commit messages, назви й описи PR, коментарі в PR та issues, коментарі в коді,
   CI-артефакти. Українською лишається спілкування в чаті й внутрішня документація (`AGENTS.md`, `DESIGN.md`, `docs/`).
+- **Посилання:** у відповідях користувачу кожну згадку issue, PR чи MR давай Markdown-посиланням на нього
+  (`[#64](https://github.com/upstars-global/storypoker/pull/64)`, з іншого репо - `[<owner>/<repo>#66](...)`),
+  у списках і таблицях теж: термінал Claude Code робить посилання клікабельним, а голий номер - ні.
 - **Constraint:** `project_doc_max_bytes` обмежує проєктний ланцюг `AGENTS.md` від кореня до стартового cwd; домашній
   файл Codex до цього бюджету не входить. `.codex/config.toml` задає 64 KiB (стандарт Codex - 32 KiB): недовірений
   проєкт Codex не відкриває, тож цей config діє в кожній сесії. Ланцюжки перевіряй проти `project_doc_max_bytes` з
@@ -25,6 +28,8 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Діаграми - тільки ECharts.** Перед роботою з графіками активуй skill `echarts`; деталі - `app/components/AGENTS.md`.
 - **Гілки:** план із сабагентами - одна гілка в основній теці, без git worktree і проміжних squash у `main`, один PR
 - **Темп:** у довгому плані комміть і пуш після кожної завершеної задачі, у паузі між сабагентами
+- **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
+  гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
 
 1. Кожне issue цього репо додавай до org project `upstars-global/projects/1`,
    зокрема створене агентом. Закрите issue переводь у статус Done.
@@ -37,12 +42,12 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 ## Workflow sequences
 Назви - з `ls .claude/skills/`, вигаданих не викликати; `/code-review` і `/security-review` - слеш-команди, не skills.
 CI check = `pnpm run test:ci` - app-перевірки, обов'язкові перед завершенням задачі зі змінами в репозиторії.
-Після змін reviewer workflow, його helpers або CI окремо запускай parity і Python workflow fixtures;
-команди - `.github/AGENTS.md`. Для read-only аудитів дотримуйся обмежень викликаного скіла.
+Після змін виклику авторев'ю або CI запускай `actionlint .github/workflows/*.y*ml`; пін спільного workflow -
+`.github/AGENTS.md`. Для read-only аудитів дотримуйся обмежень викликаного скіла.
 - **New feature:** `specify` → `plan-craft` → `implement`; за потреби `typescript` · `echarts` ·
-  `web-debug`; тести - `vitest` і/або `web-debug`; фініш - `cr-request` →
+  `playwright-debug`; тести - `vitest` і/або `playwright-debug`; фініш - `cr-request` →
   `verify` → CI check
-- **Bug / regression:** `debugging` → `vitest` → `verify` → CI check
+- **Bug / regression:** `debug` → `vitest` → `verify` → CI check
 - **Supabase (DB / Auth / RLS / Storage):** `vitest` → `/security-review` → CI check
 - **Refactoring:** `specify` → `vitest` → CI check
 - **Received code review:** `cr-received` → (fixes) → `verify` → CI check
@@ -75,7 +80,7 @@ Claude Code підвантажує вкладені `CLAUDE.md`, які імпо
 | `netlify/` | read-only `/api/*` функція, Bearer-токен | `netlify/AGENTS.md` |
 | `tests/` | Vitest unit + Playwright e2e і `visual` | `tests/AGENTS.md` |
 | `scripts/` | lifecycle hooks, skills (`\ <name>` - навмисно вимкнений), генератор іконок | `scripts/AGENTS.md` |
-| `.github/` | CI-воркфлоу, авторев'ю `pr-auto-review.yml` | `.github/AGENTS.md` |
+| `.github/` | CI-воркфлоу, авторев'ю `auto-reviewer.yaml` | `.github/AGENTS.md` |
 
 Решта: `public/_redirects` (`/* /index.html 200`, обов'язковий для SPA-роутингу
 на Netlify), `index.html` (head/meta + inline-скрипт теми), `test-results/` (gitignored артефакти).
@@ -119,7 +124,7 @@ pnpm run test:visual [<ref>]   # рендер <ref> (дефолт origin/main) -
 pnpm run test:pre-squash [<ref>]   # перед squash: локальний Supabase + e2e chromium/webkit + visual проти <ref>
                                    # (дефолт merge-base з origin/main) у контейнері Playwright; звіти - test-results/pre-squash
 pnpm run test:ci     # app-частина CI: icons:check + lint + typecheck + test:unit + build + icons:audit-build
-                     # parity і Python workflow fixtures запускаються окремо; команди - .github/AGENTS.md
+                     # Python workflow fixtures запускаються окремо; команди - .github/AGENTS.md
 pnpm run deploy:{stage,prod}   # Netlify alias / prod deploy; CLI сам збирає (--no-build вимикає). CLI дефолтить
                      # контекст dev, збірка - production; deploy:prod пінить обидва через --context production
 ```
@@ -131,14 +136,13 @@ CI - `.github/workflows/ci.yml`. Ціль - кожен job до ~2 хв (ріш�
 На кожен run паралельні job ids `lint`/`typecheck` (`icons:check` + `typecheck`)/`unit`
 (`test:unit:coverage`)/ `build`/`page-load` (Playwright-проєкти `page-load` і `icon-delivery` з dummy
 Supabase-кредами на Google Chrome раннера через `PLAYWRIGHT_CHANNEL=chrome`: без apt, який зависав на
-повільному дзеркалі). Окремий job `review-workflow` (`Review workflow fixtures`) запускає parity self-test і
-дві Python unittest suites; він обов'язковий для gate авторевʼю. E2E (лише старт Supabase ~90 с, apt для
+повільному дзеркалі). E2E (лише старт Supabase ~90 с, apt для
 WebKit зависав) і Visual винесені з CI в локальний `test:pre-squash` (рішення власника 2026-10-27); Visual
 поки нестабільний, його збій - не дефект для рев'ю; деплою в CI немає. Прод збирає сам Netlify з репо
 (`netlify.toml`, `command = "pnpm run build"`) зі своїм site env; job `build` збирає `dist` лише для
 `icons:audit-build` і з placeholder-кредами, тож шипити його не можна.
-`.github/workflows/pr-auto-review.yml` - не required авторев'ю PR від `so-upstars`; механіка, гейт, права агента й
-прийняті компроміси - `.github/AGENTS.md`.
+`.github/workflows/auto-reviewer.yaml` - не required авторев'ю PR від `so-upstars`: тонкий виклик спільного workflow
+`sentimony/github-workflows`; пін, гейт і запуск - `.github/AGENTS.md`.
 
 ## Environment Setup
 `pnpm-lock.yaml` - committed (required for `pnpm install --frozen-lockfile`). Do NOT add it to `.gitignore`.

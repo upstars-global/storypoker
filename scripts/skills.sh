@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -e
 
-npx -y --prefer-online skl-x -v
+# npx -y --prefer-online skl-x -v
 npx -y --prefer-online skl-x update
 # npx -y skills -v
 npx -y --prefer-online skl-x rm . -y -m sm
@@ -22,47 +22,45 @@ npx -y --prefer-online skl-x add sentimony/agentic-workflow -s \
   verify \
   cr-request \
   cr-received \
+  resolve-pr \
+  resolve-ci \
+  resume-task \
   finalize \
-  session-learnings \
   -a codex claude-code -y -m sm
 
 # SENTIMONY SKILLS https://github.com/sentimony/skills
 npx -y --prefer-online skl-x add sentimony/skills -s \
   \ scope-triage \
-  \ scope-check \
+  \ doc-preview \
   \ plan-crafting \
   \ inline-plan-dev \
-  \ subagent-plan-dev \
-  \ git-worktree-isolation \
+  \ subagents-implement \
+  \ worktree-isolation \
   parallel-agents \
   \ tdd \
-  \ review-request \
+  \ request-review \
   \ cross-review \
-  \ review-resolution \
-  debugging \
-  web-debug \
-  webapp-debugger \
-  \ verification-gate \
+  \ received-review \
+  debug \
+  playwright-debug \
+  agent-browser-debug \
+  \ verify-gate \
   \ branch-finish \
-  frontend-crafting \
-  vitest \
+  frontend-craft \
   typescript \
+  vitest \
   echarts \
-  prose-crafting \
+  prose-craft \
   dashfix \
   negafix \
-  maintaining-agent-context \
+  maintain-agents-md \
+  session-learnings \
   commit-all \
   gh-switch \
   secret-hygiene \
+  transfer-context \
   \ skill-crafting \
   -a codex claude-code -y -m sm
-
-# LOCAL SKILLS
-skills_local="$(dirname "$0")/skills.local.sh"
-if [ -f "$skills_local" ]; then
-  sh "$skills_local"
-fi
 
 # SHADCN UI https://github.com/shadcn/ui
 npx -y --prefer-online skl-x add shadcn/ui -s \
@@ -83,18 +81,16 @@ npx -y --prefer-online skl-x add supabase/agent-skills -s \
 #   netlify-deploy \
 #   -a codex claude-code -y -m sm
 
-# # CLOUDFLARE SKILLS https://github.com/cloudflare/skills
-# npx -y --prefer-online skl-x add cloudflare/skills -s \
-#   wrangler \
-#   cloudflare-one \
-#   workers-best-practices \
-#   \ durable-objects \
-#   -a codex claude-code -y -m sm
-
 # # VERCEL-LABS AGENT-BROWSER https://github.com/vercel-labs/agent-browser
 # npx -y --prefer-online skl-x add vercel-labs/agent-browser -s \
 #   agent-browser \
 #   -a codex claude-code -y -m sm
+
+# LOCAL SKILLS
+skills_local="$(dirname "$0")/skills.local.sh"
+if [ -f "$skills_local" ]; then
+  sh "$skills_local"
+fi
 
 # npx -y --prefer-online skl-x -v
 npx -y --prefer-online skl-x ls -g -m sm
