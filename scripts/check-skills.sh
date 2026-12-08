@@ -1,9 +1,21 @@
 #!/usr/bin/env sh
+# Checks that the project skill directories hold exactly the skills scripts/skills.sh enables.
+# The list is read from skills.sh itself, so the check needs no edit when that file changes.
+#   sh scripts/check-skills.sh            installed set must equal the enabled set
+#   sh scripts/check-skills.sh --removed  no enabled skill may be left installed
+#   sh scripts/check-skills.sh --list     print the enabled skills and exit
 set -e
+
 dir="$(dirname "$0")"
 
+# Only skills.sh counts: the gitignored skills.local.sh it may also run is outside this check, so
+# on a machine that has one its skills show up as not enabled.
 sources="$dir/skills.sh"
 
+# An active `skl-x add|sln <source> -s \` line opens a block; every following `name \` line is
+# an enabled skill and a `\ name \` line a disabled one. The first other line (the options that
+# end the command, or a comment, which ends a continued shell command too) closes the block; a
+# bare `\` continuation keeps it open. A comment line never opens a block.
 enabled="$(awk '
   inblock && /^[[:space:]]*[A-Za-z0-9._-]+[[:space:]]*\\$/ { print $1; next }
   inblock && /^[[:space:]]*\\ [A-Za-z0-9._-]+[[:space:]]*\\$/ { next }
@@ -13,6 +25,8 @@ enabled="$(awk '
   /(^|[[:space:]])skl-x (add|sln) .* -s \\$/ { inblock = 1 }
 ' "$sources" | sort -u)"
 
+# Skills the active `skl-x rm .` line keeps with `-x` are the project's own, tracked in Git: they
+# may stay installed, and the round trip never removes them.
 kept="$(awk '
   /^[[:space:]]*#/ { next }
   /(^|[[:space:]])skl-x rm \. / {
@@ -37,6 +51,7 @@ fi
 
 status=0
 for root in .claude/skills .agents/skills; do
+  # -L catches a dangling symlink that -e misses
   installed="$(find "$root" -mindepth 1 -maxdepth 1 2>/dev/null | sed 's|.*/||' | sort -u)"
   if [ "$1" = "--removed" ]; then
     for skill in $enabled; do
