@@ -51,10 +51,10 @@ fi
 
 status=0
 for root in .claude/skills .agents/skills; do
-  # -L catches a dangling symlink that -e misses
   installed="$(find "$root" -mindepth 1 -maxdepth 1 2>/dev/null | sed 's|.*/||' | sort -u)"
   if [ "$1" = "--removed" ]; then
     for skill in $enabled; do
+      # -L catches a dangling symlink that -e misses
       if [ -e "$root/$skill" ] || [ -L "$root/$skill" ]; then
         echo "$root/$skill still exists"
         status=1
