@@ -4,6 +4,7 @@
   "editor.fontSize": 12,
   "terminal.integrated.fontSize": 16,
   "terminal.integrated.gpuAcceleration": "off",
+  "editor.experimentalGpuAcceleration": "on",
   "workbench.secondarySideBar.defaultVisibility": "hidden",
   "terminal.integrated.initialHint": false,
   "chat.disableAIFeatures": true,
