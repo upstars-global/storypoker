@@ -8,10 +8,10 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Language:** Ukrainian (українська мова)
 - **Тільки англійська:** `README.md`, commit messages, назви й описи PR, коментарі в PR та issues, коментарі в коді,
   CI-артефакти. Українською лишається спілкування в чаті й внутрішня документація (`AGENTS.md`, `DESIGN.md`, `docs/`).
-- **Посилання:** у відповідях користувачу кожну згадку issue, PR чи MR давай Markdown-посиланням на нього
+- §2 **Посилання:** у відповідях користувачу кожну згадку issue, PR чи MR давай Markdown-посиланням на нього
   (`[#64](https://github.com/upstars-global/storypoker/pull/64)`, з іншого репо - `[<owner>/<repo>#66](...)`),
   у списках і таблицях теж: термінал Claude Code робить посилання клікабельним, а голий номер - ні.
-- **Constraint:** `project_doc_max_bytes` обмежує проєктний ланцюг `AGENTS.md` від кореня до стартового cwd; домашній
+- §1 **Constraint:** `project_doc_max_bytes` обмежує проєктний ланцюг `AGENTS.md` від кореня до стартового cwd; домашній
   файл Codex до цього бюджету не входить. `.codex/config.toml` задає 64 KiB (стандарт Codex - 32 KiB): недовірений
   проєкт Codex не відкриває, тож цей config діє в кожній сесії. Ланцюжки перевіряй проти `project_doc_max_bytes` з
   `.codex/config.toml`. При перевищенні ліміту Codex мовчки обрізає текст. `CLAUDE.md` інлайнить цей файл цілком,
@@ -28,14 +28,14 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Діаграми - тільки ECharts.** Перед роботою з графіками активуй skill `echarts`; деталі - `app/components/AGENTS.md`.
 - **Гілки:** план із сабагентами - одна гілка в основній теці, без git worktree і проміжних squash у `main`, один PR
 - **Темп:** у довгому плані комміть і пуш після кожної завершеної задачі, у паузі між сабагентами
-- **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
+- §3 **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
   гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
-- **Чекаут після squash:** після squash merge гілки, на якій стоїть основний чекаут, перемкни його на свіжий `main`
+- §4 **Чекаут після squash:** після squash merge гілки, на якій стоїть основний чекаут, перемкни його на свіжий `main`
   (`git fetch origin`, `git switch main`, `git merge --ff-only origin/main`) і видали злиту
   локальну гілку `git branch -D <гілка>`, коли дерево squash-коміту дорівнює дереву гілки: Git не
   вважає squash-гілку злитою, тож `git branch -d` її не видаляє. Незакомічені зміни, що заважають
   перемиканню, не чіпай і повідом про них.
-- **`scripts/skills.sh` як `postinstall`:** його `skl-x update` і два рядки `ls` у кінці - мережеві виклики під
+- §5 **`scripts/skills.sh` як `postinstall`:** його `skl-x update` і два рядки `ls` у кінці - мережеві виклики під
   `set -e`, тож збій обриває встановлення; це прийнятий компроміс, встановлення повторюють. CI пропускає скрипт
   у `pnpm install` і запускає його один раз окремим кроком.
 
