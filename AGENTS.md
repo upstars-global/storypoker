@@ -30,6 +30,14 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Темп:** у довгому плані комміть і пуш після кожної завершеної задачі, у паузі між сабагентами
 - **Worktree на `main`:** по можливості не перемикай worktree на `main`. Коли це потрібно, не лишай там `main` надовго:
   гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
+- **Чекаут після squash:** після squash merge гілки, на якій стоїть основний чекаут, перемкни його на свіжий `main`
+  (`git fetch origin`, `git switch main`, `git merge --ff-only origin/main`) і видали злиту
+  локальну гілку `git branch -D <гілка>`, коли дерево squash-коміту дорівнює дереву гілки: Git не
+  вважає squash-гілку злитою, тож `git branch -d` її не видаляє. Незакомічені зміни, що заважають
+  перемиканню, не чіпай і повідом про них.
+- **`scripts/skills.sh` як `postinstall`:** його `skl-x update` і два рядки `ls` у кінці - мережеві виклики під
+  `set -e`, тож збій обриває встановлення; це прийнятий компроміс, встановлення повторюють. CI пропускає скрипт
+  у `pnpm install` і запускає його один раз окремим кроком.
 
 ## Workflow sequences
 Назви - з `ls .claude/skills/`, вигаданих не викликати; `/code-review` і `/security-review` - слеш-команди, не skills.
