@@ -33,12 +33,13 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
 - **Позначки правил:** позначки §1-§5 - сталі ідентифікатори правил, а не порядок їх появи в документі. §4 стосується
   лише локального чекауту й гілки: обмеження на коміти, push і теги діють і після squash.
 - §4 **Чекаут після squash:** після squash merge гілки, на якій стоїть основний чекаут, перемкни його на свіжий `main`
-  (`git fetch origin`, `git switch main`, `git merge --ff-only origin/main`) і видали злиту
-  локальну гілку `git branch -D <гілка>`, коли дерево squash-коміту дорівнює дереву гілки: Git не
-  вважає squash-гілку злитою, тож `git branch -d` її не видаляє. Незакомічені зміни, що заважають
-  перемиканню, не чіпай і повідом про них. Перед видаленням звір `git rev-parse --verify "${squash}^{tree}"` і
-  `git rev-parse --verify "refs/heads/${branch}^{tree}"`, де `squash` - SHA squash-коміту з PR, `branch` - назва
-  локальної гілки. За помилки або різних SHA залиш гілку й повідом користувача.
+  (`git fetch origin`, `git switch main`, `git merge --ff-only origin/main`) і видали злиту локальну гілку
+  `git branch -D <гілка>`: Git не вважає squash-гілку злитою, тож `git branch -d` її не видаляє. Незакомічені зміни,
+  що заважають перемиканню, не чіпай і повідом про них. Видаляй гілку, лише коли виконано обидві умови:
+  `git rev-parse --verify refs/heads/<гілка>` друкує голову злитого PR (`gh pr view <n> --json headRefOid`), а злиття
+  гілки в `main` нічого не змінило б: `git merge-tree --write-tree origin/main <гілка>` завершується успішно й друкує
+  те саме дерево, що `git rev-parse --verify "origin/main^{tree}"`. За помилки або розбіжності залиш гілку й повідом
+  користувача, яка умова не виконана.
 - §5 **`scripts/skills.sh` як `postinstall`:** його `skl-x update` і два рядки `ls` у кінці - мережеві виклики під
   `set -e`, тож збій обриває встановлення; це прийнятий компроміс, встановлення повторюють. CI пропускає скрипт
   у `pnpm install` і запускає його один раз окремим кроком.
