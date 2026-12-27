@@ -259,7 +259,7 @@ pnpm run test:e2e -- --project=chromium
 
 - Supabase images take about 7 GB: check free space with `df -h` before the first `colima start`.
 - Playwright WebKit does not run on macOS 14; run the `webkit` project on macOS 15+ or in the `mcr.microsoft.com/playwright` container with `--network host`.
-- `pnpm run test:pre-squash [<ref>]` does all of it in one go: starts the local Supabase, copies the working tree into `test-results/pre-squash-src`, runs the `chromium` and `webkit` e2e projects and `pnpm run test:visual <ref>` (default: the merge-base with `origin/main`) in the `mcr.microsoft.com/playwright` container, and leaves the reports in `test-results/pre-squash/`. Run it before squashing a PR: CI runs neither suite.
+- `pnpm run test:pre-squash [<ref>]` does all of it in one go: starts the local Supabase, copies the working tree into `test-results/pre-squash-src`, runs the `chromium` and `webkit` e2e projects and `pnpm run test:visual <ref>` (default: the merge-base with `origin/main`) in the `mcr.microsoft.com/playwright` container, and leaves the reports in `test-results/pre-squash/`. It runs from a git worktree too, once its dependencies are installed. Run it before squashing a PR: CI runs neither suite.
 - Stop everything with `supabase stop --workdir ~/.cache/storypoker-supabase && colima stop`.
 
 ### CI/CD (GitHub Actions + Netlify)

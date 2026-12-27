@@ -13,14 +13,12 @@ src="$repo/test-results/pre-squash-src"
 out="$repo/test-results/pre-squash"
 
 docker info >/dev/null 2>&1 || { echo "Docker is not running; start it with: colima start --cpu 4 --memory 6" >&2; exit 1; }
-git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null || { echo "unknown revision: $base_ref" >&2; exit 1; }
-# A git worktree has a .git file pointing into the main clone, which the container does not mount.
-[ -d "$repo/.git" ] || { echo "run pre-squash from the main checkout, not a git worktree" >&2; exit 1; }
+# The copy resolves names like origin/main in its own way, so the container gets the commit itself.
+base_sha="$(git rev-parse --verify --quiet "$base_ref^{commit}")" || { echo "unknown revision: $base_ref" >&2; exit 1; }
 
 pnpm run supabase:local
 
 # colima mounts only the home directory, so the copy lives under the repo, not in /tmp.
-# It keeps .git, which visual-compare.sh needs for git archive of the base revision.
 rm -rf "${src:?}" "${out:?}"
 # The copy carries AGENTS.md files of this revision, which agents would pick up as instructions.
 trap 'rm -rf "${src:?}"' EXIT
@@ -31,15 +29,18 @@ trap 'rm -rf "${src:?}"' EXIT
 name="storypoker-pre-squash-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1; exit 130' INT TERM
 trap 'docker rm -f "$name" >/dev/null 2>&1; exit 129' HUP
-mkdir -p "$src" "$out"
-tar -C "$repo" --exclude=./node_modules --exclude=./test-results --exclude=./dist -cf - . | tar -C "$src" -xf -
+mkdir -p "$out"
+# visual-compare.sh runs git archive on the base revision. In a git worktree .git is a file that points into
+# the main clone, which the container does not mount, so the copy gets a .git of its own.
+git clone --quiet --no-checkout "$repo" "$src"
+tar -C "$repo" --exclude=./.git --exclude=./node_modules --exclude=./test-results --exclude=./dist -cf - . | tar -C "$src" -xf -
 
 # CI=1 gives the worker count and retry of the former CI job; under CI the config skips .env/.env.test,
 # so the file goes in through --env-file.
 status=0
 docker run --rm --name "$name" --network host --ipc host -e CI=1 --env-file "$repo/.env/.env.test" \
   -v "$src:/work" -v "$out:/out" -v storypoker-pnpm-store:/pnpm-store -w /work \
-  -e BASE_REF="$base_ref" "$image" bash -c '
+  -e BASE_REF="$base_sha" "$image" bash -c '
     git config --global --add safe.directory /work
     corepack enable >/dev/null || exit 1
     pnpm config set store-dir /pnpm-store >/dev/null
