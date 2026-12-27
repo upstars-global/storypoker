@@ -22,6 +22,8 @@ npx -y --prefer-online skl-x add sentimony/agentic-workflow -s \
   verify \
   cr-request \
   cr-received \
+  cross-cr \
+  reverse-cross-cr \
   resolve-pr \
   resolve-ci \
   resume-task \
@@ -39,8 +41,9 @@ npx -y --prefer-online skl-x add sentimony/skills -s \
   parallel-agents \
   \ tdd \
   \ request-review \
-  \ cross-review \
   \ received-review \
+  \ cross-review \
+  \ reverse-cross-review \
   debug \
   playwright-debug \
   agent-browser-debug \

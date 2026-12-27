@@ -36,12 +36,18 @@ legacy `deck_preset=null`; poll-колоди (`voting`/`vote_question`) і не�
 `voteCohortFor()` визначає сиру роль у порядку DEV, BE, FE, SRE, QA, GQA, AQA, PO, SM; legacy `custom:*`,
 відсутня роль або гравець - DEV. `COHORT_COLORS` - спільні кольори ліній трендів і бейджів
 історії та знімка. `roleRoundAlignment()` рахує кожну роль окремо, включно з PO/SM.
+Гравці, які вийшли, теж отримують фолбек DEV.
 `summarizeRound()` бере середнє й узгодженість із
 `estimatorVotes()`: пул DEV/BE/FE/SRE/QA/GQA/AQA, а коли їхніх голосів немає - усі голоси.
 Узгодженість має ціле значення 0-100; менше двох карт колоди без `?`/`☕` дають `null`. Головна бере округлене середнє не-null
 загальних балів числових раундів; картки трендів - ті самі загальні бали у видимому періоді.
 
 ## Групи результатів
+
+Роль обирається з `PLAYER_ROLES` (`shields.ts`) через `RolePicker.tsx` (JoinOverlay + PlayerEditModal)
+на базі `RoleBadge.tsx` і пишеться в `players.shields` як один shield через `shieldForRoleTag()`.
+Кастомних ролей немає: legacy-shield `custom:*` усюди означає «без ролі» (DEV), окрім API (`netlify/AGENTS.md`).
+`SHIELD_CATALOG` (role/focus/stack/qa/lead) лишився для лукапу, icon-picker прибрано.
 
 `groupResultVotes(players, selected)` повертає `{ key, label, votes }[]` лише для ролей із голосами.
 `selected` - збережений `result_cohorts`; `resultKeyFor(shields, selected)` за `RESULT_CHIP_GROUPS` повертає коло або
@@ -50,9 +56,15 @@ legacy `deck_preset=null`; poll-колоди (`voting`/`vote_question`) і не�
 йдуть у порядку `ROLE_COHORTS`. Перша розпізнана вбудована роль у shields визначає групу; без неї (зокрема
 legacy `custom:*`) - DEV. Порожні голоси не створюють груп.
 
+Неврахований голос видно тільки в списку (червоний бейдж): він не входить у кола, підсумки й `round_history`.
+Колоди `voting`/`vote_question`/`goal_clarity` чіпів не мають (`usesResultChips()`), рахують усі голоси, кожна
+роль - окреме коло. Save у `ConfigureCardDeckModal` пише підмножину 9 чіпів у `room_state.result_cohorts` (`[]` без
+чіпів; QA/GQA/AQA/PO/SM потребують міграції `021`); невідомі значення ігноруються.
+
 Групування кіл відокремлене від `voteCohortFor()`, `roleRoundAlignment()` і `estimatorVotes()`: контракти
 історії, трендів, головної та API лишаються незмінними. `normalizeCohorts()`, `resultCohortFor()` і
-`groupVotesByCohort()` збережені для сумісності; UI кіл їх не використовує.
+`groupVotesByCohort()` збережені для сумісності; UI кіл їх не використовує. Розміри кіл і детальний контракт -
+`DESIGN.md` §11.9.
 
 ## Consensus
 
