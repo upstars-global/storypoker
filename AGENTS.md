@@ -32,14 +32,16 @@ Guidance for coding agents (Claude Code, Codex) working with this repository.
   гілка, зайнята worktree, блокує `git switch main` в основному чекауті.
 - **Позначки правил:** позначки §1-§9 - сталі ідентифікатори правил, а не порядок їх появи в документі. §4 стосується
   лише локального чекауту й гілки: обмеження на коміти, push і теги діють і після squash.
-- §4 **Чекаут після squash:** після squash merge гілки, на якій стоїть основний чекаут, перемкни його на свіжий `main`
-  (`git fetch origin`, `git switch main`, `git merge --ff-only refs/remotes/origin/main`) і видали злиту локальну
-  гілку `git branch -D <гілка>`: Git не вважає squash-гілку злитою, тож `git branch -d` може відмовити. Незакомічені
-  зміни, що заважають перемиканню, не чіпай і повідом про них. Видаляй гілку, лише коли виконано обидві умови:
-  `git rev-parse --verify refs/heads/<гілка>` друкує голову злитого PR (`gh pr view <n> --json headRefOid`), а злиття
-  гілки в `origin/main` нічого не змінило б: `git merge-tree --write-tree refs/remotes/origin/main refs/heads/<гілка>`
-  завершується успішно й друкує те саме дерево, що `git rev-parse --verify "refs/remotes/origin/main^{tree}"`. За
-  помилки або розбіжності залиш гілку й повідом користувача, яка умова не виконана.
+- §4 **Чекаут після squash:** після squash merge онови головну теку до свіжого `main` (`git fetch origin`, на іншій
+  гілці ще `git switch main`, потім `git merge --ff-only refs/remotes/origin/main`), прибери worktree злитої гілки
+  (`git worktree remove <шлях>`; спершу звір ігноровані файли: він зносить їх мовчки) і видали злиту локальну гілку
+  `git branch -D <гілка>`: Git не вважає squash-гілку злитою, тож `git branch -d` може відмовити. Головну теку з
+  незакоміченими змінами або на гілці іншого відкритого PR лиши як є й повідом про неї. Worktree й гілку прибирай,
+  лише коли виконано обидві умови: `git rev-parse --verify refs/heads/<гілка>` друкує голову злитого PR
+  (`gh pr view <n> --json headRefOid`), а злиття гілки в `origin/main` нічого не змінило б:
+  `git merge-tree --write-tree refs/remotes/origin/main refs/heads/<гілка>` завершується успішно й друкує те саме
+  дерево, що `git rev-parse --verify "refs/remotes/origin/main^{tree}"`. За помилки або розбіжності залиш їх і повідом
+  користувача, яка умова не виконана.
 - §6 **Назва гілки:** нову гілку називай `YYMMDDtHHMM-dev-session` за поточними локальними датою й часом (мала `t`,
   `date +%y%m%dt%H%M`), без теми й номера версії.
 - §7 **Чужі незакомічені зміни:** Незакомічені зміни, яких ти не робив (користувача чи іншої сесії), вважай валідними:

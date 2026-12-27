@@ -2,7 +2,7 @@
 set -e
 
 # --- Paths ---
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 PROJECT_ROOT=$(dirname "$SCRIPT_DIR")
 
 # --- Report ---
@@ -17,13 +17,13 @@ warn() {
 mkdir -p \
   "$PROJECT_ROOT/.agents/skills" \
   "$PROJECT_ROOT/.claude/skills" \
-  "$PROJECT_ROOT/.env"
+  "$PROJECT_ROOT/.env" || warn "could not create every folder"
 
 # --- Env files ---
 # Empty placeholders only; values are filled in by hand and stay gitignored.
 touch \
   "$PROJECT_ROOT/.env/.env" \
-  "$PROJECT_ROOT/.env/.env.local"
+  "$PROJECT_ROOT/.env/.env.local" || warn "could not create every file in .env/"
 
 # --- Claude settings ---
 # Turns off the attribution Claude Code adds to commits and pull requests. Values already set
@@ -33,46 +33,53 @@ ATTRIBUTION='{"commit": "", "pr": "", "sessionUrl": false}'
 if git -C "$PROJECT_ROOT" ls-files --error-unmatch .claude/settings.json >/dev/null 2>&1; then
   :
 elif [ ! -s "$SETTINGS" ]; then
-  printf '{\n  "attribution": %s\n}\n' "$ATTRIBUTION" > "$SETTINGS"
-elif command -v jq >/dev/null 2>&1; then
-  TMP=$(mktemp)
+  printf '{\n  "attribution": %s\n}\n' "$ATTRIBUTION" > "$SETTINGS" ||
+    warn "could not write $SETTINGS"
+elif ! command -v jq >/dev/null 2>&1; then
+  warn "no jq, so attribution in $SETTINGS is not checked"
+elif ! TMP=$(mktemp); then
+  warn "no temporary file, so attribution in $SETTINGS is not checked"
+else
   # commits and pullRequests are not keys of Claude Code; older versions of this script wrote them.
-  if jq --argjson off "$ATTRIBUTION" '
-    if .attribution == false then . else
+  if jq -s --argjson off "$ATTRIBUTION" '
+    if length == 1 then .[0] else error("not one JSON value") end
+    | if .attribution == false then . else
       del(.attribution.commits, .attribution.pullRequests)
       | .attribution = $off + (.attribution // {})
     end
   ' "$SETTINGS" > "$TMP"; then
-    [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP")" ] || cat "$TMP" > "$SETTINGS"
+    [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP")" ] || cat "$TMP" > "$SETTINGS" ||
+      warn "could not write $SETTINGS"
   else
     warn "could not read $SETTINGS; left as it is"
   fi
   rm -f "$TMP"
-else
-  warn "no jq, so attribution in $SETTINGS is not checked"
 fi
 
 # --- Session start hook ---
 # Claude Code refreshes the project skills when a session starts. The hook is added once: a later
 # run finds it by its command and leaves it.
-if command -v jq >/dev/null 2>&1; then
-  TMP=$(mktemp)
-  if jq --arg cmd 'sh "$CLAUDE_PROJECT_DIR/scripts/session-start.sh"' '
-    if any(.hooks.SessionStart[]?.hooks[]?; .command == $cmd) then .
+if ! command -v jq >/dev/null 2>&1; then
+  warn "no jq, so the SessionStart hook is not added to $SETTINGS"
+elif ! TMP=$(mktemp); then
+  warn "no temporary file, so the SessionStart hook is not added to $SETTINGS"
+else
+  if jq -s --arg cmd 'sh "$CLAUDE_PROJECT_DIR/scripts/session-start.sh"' '
+    if length == 1 then .[0] else error("not one JSON value") end
+    | if any(.hooks.SessionStart[]?.hooks[]?; .command == $cmd) then .
     else .hooks.SessionStart += [{matcher: "startup", hooks: [{type: "command", command: $cmd,
       timeout: 120, statusMessage: "Updating project skills"}]}] end
   ' "$SETTINGS" > "$TMP"; then
-    [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP")" ] || cat "$TMP" > "$SETTINGS"
+    [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP")" ] || cat "$TMP" > "$SETTINGS" ||
+      warn "could not write $SETTINGS"
   else
     warn "could not add the SessionStart hook to $SETTINGS; left as it is"
   fi
   rm -f "$TMP"
-else
-  warn "no jq, so the SessionStart hook is not added to $SETTINGS"
 fi
 
 # --- Test artifacts ---
-sh "$SCRIPT_DIR/migrate-test-artifacts.sh"
+sh "$SCRIPT_DIR/migrate-test-artifacts.sh" || warn "could not move the old test artifacts"
 
 # --- Git hooks ---
 # The dashfix hook rejects a commit message with a typographic dash. It comes from the installed
@@ -89,20 +96,25 @@ elif [ -z "$(git -C "$PROJECT_ROOT" config --get core.hooksPath)" ]; then
   for SKILLS in "$PROJECT_ROOT/.agents/skills" "$HOME/work/github/sentimony/skills/skills"; do
     [ -n "$HOOK" ] || [ ! -f "$SKILLS/dashfix/scripts/commit-msg" ] || HOOK="$SKILLS/dashfix/scripts/commit-msg"
   done
-  if [ -e "$HOOKS/commit-msg" ]; then
+  if [ -e "$HOOKS/commit-msg" ] || [ -L "$HOOKS/commit-msg" ]; then
     [ -z "$HOOK" ] || cmp -s "$HOOK" "$HOOKS/commit-msg" || warn "the commit-msg hook differs from $HOOK; left as it is"
+    { [ -f "$HOOKS/commit-msg" ] && [ -x "$HOOKS/commit-msg" ]; } ||
+      warn "the commit-msg hook is not an executable file, so Git ignores it; left as it is"
   elif [ -n "$HOOK" ]; then
-    mkdir -p "$HOOKS"
-    install -m 755 "$HOOK" "$HOOKS/commit-msg"
-    note "installed the commit-msg hook"
+    if mkdir -p "$HOOKS" && install -m 755 "$HOOK" "$HOOKS/commit-msg"; then
+      note "installed the commit-msg hook"
+    else
+      warn "could not install the commit-msg hook"
+    fi
   else
     warn "no dashfix skill, so no commit-msg hook; run scripts/skills.sh, then this script again"
   fi
 fi
 
 # --- Summary ---
-if [ -d "$PROJECT_ROOT/repositories" ]; then
-  BROKEN=$(find "$PROJECT_ROOT/repositories" -type l ! -exec test -e {} \; -print)
+if [ -z "$CI" ] && [ -d "$PROJECT_ROOT/repositories" ]; then
+  BROKEN=$(find "$PROJECT_ROOT/repositories" -type l ! -exec test -e {} \; -print) ||
+    warn "could not check every link in repositories/"
   [ -z "$BROKEN" ] || warn "links that lead nowhere: $BROKEN"
 fi
 if [ "$WARNINGS" -eq 0 ]; then note "done"; else note "done, warnings: $WARNINGS"; fi
