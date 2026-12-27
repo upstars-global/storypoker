@@ -18,8 +18,9 @@
 (`preset.defaultQuestion ?? null`); `saveCardDeck()` пише тільки `active_cards`.
 
 `goal_clarity` ("Goal Clarity Score") - фіксоване питання "Наскільки чітко я розумію Sprint Goals?" (`defaultQuestion`
-на пресеті, не moderator-typed `poll_question`, як у `voting`/`vote_question`); рахується як звичайний числовий пресет
-(`isNumericPreset` у `roundStats.ts`, `DECK_NAMES` у `room-json.mts`). Після reveal `ResultsArea.tsx` замість
+на пресеті, не moderator-typed `poll_question`, як у `voting`/`vote_question`). У базі лишається цей текст, а
+`displayQuestion()` у `pages/[slug].tsx` показує його мовою глядача (`cards.goalClarityQuestion`). Рахується як
+звичайний числовий пресет (`isNumericPreset` у `roundStats.ts`, `DECK_NAMES` у `room-json.mts`). Після reveal `ResultsArea.tsx` замість
 PieChart показує кольорове коло з середнім балом (`goalClarityScore` prop): зелене `>3.5`, жовте `3.5-2.5`, червоне `<2.5`;
 за результатом `≤3.5` - підказка переформулювати ціль/DoD (`results.goalClarityHint`).
 
