@@ -204,10 +204,14 @@ VITE_SUPABASE_KEY=...        # publishable client key
 - `SUPABASE_SECRET_KEY` / `sb_secret_...` і `STORYPOKER_API_TOKEN` - тільки server-side, ніколи в client bundle
   (без `VITE_` префіксу; `STORYPOKER_API_TOKEN` ставиться в Netlify site env, не в `/.env/`)
 
+## Architecture decisions
 Перед архітектурною зміною прочитай релевантні чинні рішення в `docs/adr/`
 (створюється з першим справжнім ADR), [політику ADR](docs/adr-adoption/policy.md)
 та [шаблон](docs/adr-adoption/templates/adr.md). Важливі погоджені рішення
 фіксуй за цією політикою; суперечність із чинним рішенням покажи власнику
 до реалізації. Звичайна локальна правка ADR не потребує.
 
-1. Невідсортовані висновки попередніх сесій, прочитай перед роботою: @docs/session-learnings/AGENTS.md
+## Session notes
+Нерозібрані уроки минулих сесій, прочитай перед роботою: @docs/session-learnings/AGENTS.md
+Файл локальний для чекауту й лежить поза Git (його ігнорує `.git/info/exclude`), тож у свіжому клоні й CI його немає:
+тоді пропусти цей крок.

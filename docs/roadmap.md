@@ -27,8 +27,7 @@
 
 - [Обробка помилок](initiatives/error-handling.md) - typed Supabase-result, toast з retry, rollback. `Planned`
 - [Декомпозиція `[slug].vue`](initiatives/room-page-decomposition.md) - винести realtime, session і actions у composables. `Planned`
-1. [Прибрати перехідний reload service worker-а](initiatives/sw-transition-cleanup.md) -
-   видалення перехідних налаштувань і перевірка worker-а та countdown за критеріями задачі. `Planned`
+- [Прибрати перехідний reload service worker-а](initiatives/sw-transition-cleanup.md) - видалення перехідних налаштувань і перевірка worker-а та countdown за критеріями задачі. `Planned`
 - [Auth & Account](initiatives/auth-account.md) - зміна email / display name, серверний гейтинг критичних дій. `Partial`
 - [Estimation Scale](initiatives/estimation-scale.md) - deck picker при створенні кімнати, збережені кастомні шкали. `Partial`
 
