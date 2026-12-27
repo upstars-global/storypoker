@@ -14,6 +14,10 @@ const instructionFiles = import.meta.glob<string>(
   { query: '?raw', import: 'default', eager: true },
 )
 
+// Rule §9 of AGENTS.md names these skills and says what to do when they are not installed: they
+// are linked by the gitignored scripts/skills.local.sh, so scripts/skills.sh does not list them.
+const localSkills = new Set(['git-gotchas', 'shell-gotchas', 'agent-cli-gotchas', 'actions-gotchas'])
+
 function enabledSkills(script: string) {
   const enabled = new Set<string>()
   for (const block of script.matchAll(/^npx [^\n]* -s \\\n((?: {2}.*\n)*?) {2}-a /gm)) {
@@ -45,7 +49,7 @@ describe('skills named in AGENTS.md', () => {
     const enabled = enabledSkills(skillsScript)
     const disabled = disabledSkills(skillsScript)
     const missing = Object.entries(instructionFiles).flatMap(([file, text]) => [...namedSkills(text, disabled)]
-      .filter((name) => !enabled.has(name))
+      .filter((name) => !enabled.has(name) && !localSkills.has(name))
       .map((name) => `${file}: ${name}`))
 
     expect(enabled.size).toBeGreaterThan(20)
