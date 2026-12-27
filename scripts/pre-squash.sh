@@ -31,8 +31,10 @@ trap 'docker rm -f "$name" >/dev/null 2>&1; exit 130' INT TERM
 trap 'docker rm -f "$name" >/dev/null 2>&1; exit 129' HUP
 mkdir -p "$out"
 # visual-compare.sh runs git archive on the base revision. In a git worktree .git is a file that points into
-# the main clone, which the container does not mount, so the copy gets a .git of its own.
+# the main clone, which the container does not mount, so the copy gets a .git of its own. The clone has only the
+# local branches, so the base commit is fetched by its hash.
 git clone --quiet --no-checkout "$repo" "$src"
+git -C "$src" fetch --quiet "$repo" "$base_sha"
 tar -C "$repo" --exclude=./.git --exclude=./node_modules --exclude=./test-results --exclude=./dist -cf - . | tar -C "$src" -xf -
 
 # CI=1 gives the worker count and retry of the former CI job; under CI the config skips .env/.env.test,
