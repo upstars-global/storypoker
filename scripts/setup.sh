@@ -21,9 +21,9 @@ mkdir -p \
 
 # --- Env files ---
 # Empty placeholders only; values are filled in by hand and stay gitignored.
-touch \
-  "$PROJECT_ROOT/.env/.env" \
-  "$PROJECT_ROOT/.env/.env.local" || warn "could not create every file in .env/"
+for FILE in .env .env.local; do
+  [ -e "$PROJECT_ROOT/.env/$FILE" ] || touch "$PROJECT_ROOT/.env/$FILE" || warn "could not create .env/$FILE"
+done
 
 # --- Claude settings ---
 # Turns off the attribution Claude Code adds to commits and pull requests. Values already set
@@ -36,6 +36,8 @@ if [ "$TRACKED" = unknown ] && { [ -e "$PROJECT_ROOT/.git" ] || [ -L "$PROJECT_R
   warn "git cannot say whether it tracks $SETTINGS; left as it is"
 elif [ -n "$TRACKED" ] && [ "$TRACKED" != unknown ]; then
   :
+elif [ -L "$PROJECT_ROOT/.claude" ]; then
+  warn "$PROJECT_ROOT/.claude is a link, maybe to the global settings; attribution in it is not checked"
 elif [ -L "$SETTINGS" ] && [ ! -s "$SETTINGS" ]; then
   warn "$SETTINGS is a link to a missing or empty file; left as it is"
 elif ! TMP=$(mktemp -d "$SETTINGS.XXXXXX"); then
@@ -72,24 +74,33 @@ fi
 
 # --- Session start hook ---
 # Claude Code refreshes the project skills when a session starts. The hook is added once: a later
-# run finds it by its command and leaves it.
-if ! command -v jq >/dev/null 2>&1; then
+# run finds it by its command and leaves it. The file is written with the limits of the section above.
+if [ -L "$PROJECT_ROOT/.claude" ]; then
+  warn "$PROJECT_ROOT/.claude is a link; the SessionStart hook in it is not checked"
+elif [ "$TRACKED" = unknown ] && { [ -e "$PROJECT_ROOT/.git" ] || [ -L "$PROJECT_ROOT/.git" ]; }; then
+  warn "the SessionStart hook in $SETTINGS is not checked"
+elif [ -n "$TRACKED" ] && [ "$TRACKED" != unknown ]; then
+  :
+elif ! command -v jq >/dev/null 2>&1; then
   warn "no jq, so the SessionStart hook is not added to $SETTINGS"
-elif ! TMP=$(mktemp); then
-  warn "no temporary file, so the SessionStart hook is not added to $SETTINGS"
+elif ! TMP=$(mktemp -d "$SETTINGS.XXXXXX"); then
+  warn "no temporary folder, so the SessionStart hook is not added to $SETTINGS"
 else
-  if jq -s --arg cmd 'sh "$CLAUDE_PROJECT_DIR/scripts/session-start.sh"' '
+  if ! jq -s --arg cmd 'sh "$CLAUDE_PROJECT_DIR/scripts/session-start.sh"' '
     if length == 1 then .[0] else error("not one JSON value") end
     | if any(.hooks.SessionStart[]?.hooks[]?; .command == $cmd) then .
     else .hooks.SessionStart += [{matcher: "startup", hooks: [{type: "command", command: $cmd,
       timeout: 120, statusMessage: "Updating project skills"}]}] end
-  ' "$SETTINGS" > "$TMP"; then
-    [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP")" ] || cat "$TMP" > "$SETTINGS" ||
-      warn "could not write $SETTINGS"
-  else
+  ' "$SETTINGS" > "$TMP/json"; then
     warn "could not add the SessionStart hook to $SETTINGS; left as it is"
+  elif [ "$(jq -S . "$SETTINGS")" = "$(jq -S . "$TMP/json")" ]; then
+    :
+  elif [ -L "$SETTINGS" ] || [ ! -w "$SETTINGS" ]; then
+    warn "could not write $SETTINGS: a link or a read-only file; the SessionStart hook is not added"
+  elif ! { cp -p "$SETTINGS" "$TMP/new" && cat "$TMP/json" > "$TMP/new" && mv -f "$TMP/new" "$SETTINGS"; }; then
+    warn "could not write $SETTINGS; the SessionStart hook is not added"
   fi
-  rm -f "$TMP"
+  { rm -f "$TMP/json" "$TMP/new" && rmdir "$TMP"; } || warn "could not delete $TMP"
 fi
 
 # --- Test artifacts ---
